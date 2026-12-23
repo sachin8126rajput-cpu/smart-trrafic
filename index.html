@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Traffic Management System</title>
+<meta name="description" content="AI-assisted smart traffic monitoring dashboard with live map, signal control, analytics and emergency corridor.">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-icon"><i class="fa-solid fa-traffic-light"></i></span>
+        <div>
+            <div class="brand-title">Smart Traffic AI</div>
+            <div class="brand-sub">Traffic Management System</div>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <a href="#overview">Overview</a>
+        <a href="#live">Live Feed</a>
+        <a href="#map-section">Map</a>
+        <a href="#signals">Signals</a>
+        <a href="#analytics">Analytics</a>
+    </nav>
+
+    <div class="top-actions">
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="status-indicator" id="systemStatus"><span class="dot"></span> System Active</div>
+        <button class="btn" id="btnReports"><i class="fa-solid fa-file-arrow-down"></i> Report</button>
+        <button class="btn" id="btnSettings"><i class="fa-solid fa-gear"></i> Settings</button>
+    </div>
+</header>
+
+<!-- Emergency banner -->
+<div class="emergency-banner" id="emergencyBanner" hidden>
+    <i class="fa-solid fa-truck-medical"></i>
+    <span id="emergencyText">Emergency corridor active</span>
+    <button class="btn-small" id="btnEndEmergency">End now</button>
+</div>
+
+<main class="container">
+
+    <!-- ================= KPI CARDS ================= -->
+    <section id="overview" class="cards">
+        <div class="card green">
+            <i class="fa-solid fa-car-side"></i>
+            <div>
+                <h3>Current Vehicles</h3>
+                <p id="vehicleCount">0</p>
+                <small id="vehicleTrend">--</small>
+            </div>
+        </div>
+
+        <div class="card orange" id="statusCard">
+            <i class="fa-solid fa-traffic-light"></i>
+            <div>
+                <h3>Traffic Status</h3>
+                <p id="trafficStatus">--</p>
+                <small id="congestionIndex">Congestion index: --</small>
+            </div>
+        </div>
+
+        <div class="card blue">
+            <i class="fa-solid fa-gauge-high"></i>
+            <div>
+                <h3>Average Speed</h3>
+                <p><span id="avgSpeed">0</span> <em>km/h</em></p>
+                <small>City-wide average</small>
+            </div>
+        </div>
+
+        <div class="card red">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>
+                <h3>Active Alerts</h3>
+                <p id="alertCount">0</p>
+                <small>Needs attention</small>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= LIVE FEED + ALERTS ================= -->
+    <section id="live" class="grid-2">
+        <div class="panel">
+            <div class="panel-head">
+                <h2><i class="fa-solid fa-video"></i> Live Camera Feed</h2>
+                <select id="cameraSelect" aria-label="Select camera"></select>
+            </div>
+            <div class="live-wrap">
+                <div class="live-header">
+                    <span class="live-badge">● LIVE</span>
+                    <span id="camName">CAM-01</span>
+                    <span id="timestamp"></span>
+                </div>
+                <div class="feed-frame">
+                    <img id="liveFeed" class="live-feed" alt="Live traffic camera feed"
+                         src="https://images.unsplash.com/photo-1494412651409-8963ce7935a7?w=1200&q=70">
+                    <div class="feed-overlay" id="feedOverlay">Vehicles in view: <b id="camVehicles">0</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head">
+                <h2><i class="fa-solid fa-bell"></i> Alerts</h2>
+                <button class="btn-small" id="btnClearAlerts">Clear resolved</button>
+            </div>
+            <ul class="alert-list" id="alertList"></ul>
+
+            <div class="emergency-box">
+                <h3><i class="fa-solid fa-truck-medical"></i> Emergency Control</h3>
+                <p>Creates a green corridor for ambulance / fire vehicles on the main route.</p>
+                <button onclick="activateEmergency()" class="emergency-btn">🚑 Activate Emergency Corridor</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= MAP ================= -->
+    <section id="map-section" class="panel">
+        <div class="panel-head">
+            <h2><i class="fa-solid fa-map-location-dot"></i> Traffic Control Map</h2>
+            <div class="legend">
+                <span><i class="lg low"></i> Low</span>
+                <span><i class="lg mod"></i> Moderate</span>
+                <span><i class="lg high"></i> Heavy</span>
+            </div>
+        </div>
+        <div id="map"></div>
+    </section>
+
+    <!-- ================= SIGNALS ================= -->
+    <section id="signals" class="panel">
+        <div class="panel-head">
+            <h2><i class="fa-solid fa-sliders"></i> Signal Control</h2>
+            <label class="switch">
+                <input type="checkbox" id="adaptiveToggle" checked>
+                <span class="slider"></span>
+                <span class="switch-label">Adaptive (AI) timing</span>
+            </label>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Junction</th>
+                        <th>Signal</th>
+                        <th>Time left</th>
+                        <th>Vehicles</th>
+                        <th>Density</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="signalTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= ANALYTICS ================= -->
+    <section id="analytics" class="bottom">
+        <div class="chart-box">
+            <h3>Traffic Flow Analysis</h3>
+            <div class="chart-holder"><canvas id="lineChart"></canvas></div>
+        </div>
+
+        <div class="chart-box">
+            <h3>Vehicle Types</h3>
+            <div class="chart-holder"><canvas id="barChart"></canvas></div>
+        </div>
+
+        <div class="chart-box">
+            <h3>Congestion Distribution</h3>
+            <div class="chart-holder"><canvas id="doughnutChart"></canvas></div>
+        </div>
+
+        <div class="speed-box">
+            <h3>Vehicle Density</h3>
+            <div class="gauge" id="gauge">
+                <div class="gauge-inner">
+                    <span id="densityPct">0%</span>
+                    <small>of road capacity</small>
+                </div>
+            </div>
+            <p class="gauge-note" id="gaugeNote">--</p>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    Smart Traffic Management System &middot; Demo uses simulated data &middot; Map &copy; OpenStreetMap contributors
+</footer>
+
+<!-- ================= SETTINGS MODAL ================= -->
+<div class="modal" id="settingsModal" hidden>
+    <div class="modal-box">
+        <h3><i class="fa-solid fa-gear"></i> Settings</h3>
+
+        <label class="field">
+            <span>Data refresh interval</span>
+            <select id="refreshSelect">
+                <option value="2000">2 seconds</option>
+                <option value="3000" selected>3 seconds</option>
+                <option value="5000">5 seconds</option>
+                <option value="10000">10 seconds</option>
+            </select>
+        </label>
+
+        <label class="field">
+            <span>Green time per cycle (seconds)</span>
+            <input type="number" id="greenTime" min="10" max="90" value="25">
+        </label>
+
+        <label class="field check">
+            <input type="checkbox" id="soundToggle">
+            <span>Beep on new critical alert</span>
+        </label>
+
+        <div class="modal-actions">
+            <button class="btn" id="btnSaveSettings">Save</button>
+            <button class="btn ghost" id="btnCloseSettings">Close</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="script.js"></script>
+</body>
+</html>
